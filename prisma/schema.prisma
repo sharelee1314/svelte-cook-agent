@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String             @id @default(cuid())
+  email            String             @unique
+  name             String
+  passwordHash     String             @map("password_hash")
+  avatarUrl        String?            @map("avatar_url")
+  bio              String?
+  level            String             @default("beginner")
+  points           Int                @default(0)
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  conversations    Conversation[]
+  knowledgeBase    KnowledgeBase[]
+  learningProgress LearningProgress[]
+  recipes          Recipe[]
+  achievements     UserAchievement[]
+  userRecipes      UserRecipe[]
+  skills           UserSkill[]
+
+  @@map("users")
+}
+
+model KnowledgeBase {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  title     String
+  content   String
+  category  String
+  tags      String
+  type      String   @default("document")
+  fileUrl   String?  @map("file_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("knowledge_base")
+}
+
+model Recipe {
+  id           String       @id @default(cuid())
+  userId       String?      @map("user_id")
+  name         String
+  description  String
+  ingredients  String
+  instructions String
+  difficulty   String
+  cookTime     Int          @map("cook_time")
+  servings     Int
+  rating       Float        @default(0)
+  cuisine      String
+  tags         String
+  imageUrl     String?      @map("image_url")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  user         User?        @relation(fields: [userId], references: [id])
+  userRecipes  UserRecipe[]
+
+  @@map("recipes")
+}
+
+model UserRecipe {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  recipeId  String   @map("recipe_id")
+  liked     Boolean  @default(false)
+  rating    Float?
+  createdAt DateTime @default(now()) @map("created_at")
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+  @@map("user_recipes")
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  title     String
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String       @map("conversation_id")
+  role           String
+  content        String
+  timestamp      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+model LearningProgress {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  courseId    String    @map("course_id")
+  courseName  String    @map("course_name")
+  progress    Int       @default(0)
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@map("learning_progress")
+}
+
+model UserAchievement {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  achievementType String   @map("achievement_type")
+  title           String
+  description     String
+  iconUrl         String?  @map("icon_url")
+  earnedAt        DateTime @default(now()) @map("earned_at")
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_achievements")
+}
+
+model UserSkill {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  skillName String   @map("skill_name")
+  level     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillName])
+  @@map("user_skills")
+}

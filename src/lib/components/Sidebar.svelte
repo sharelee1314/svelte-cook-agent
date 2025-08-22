@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/stores';
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { 
 		MessageCircle, 
 		BookOpen, 
@@ -9,9 +10,11 @@
 		User, 
 		Menu,
 		Sparkles,
-		Database
+		Database,
+		LogOut
 	} from 'lucide-svelte';
 	import { animate, stagger } from 'animejs';
+	import { authStore, auth } from '$lib/stores/auth';
 
 	export let open = true;
 	export let toggleSidebar: () => void;
@@ -44,6 +47,11 @@
 
 	function isActive(href: string) {
 		return $page.url.pathname === href;
+	}
+
+	function handleLogout() {
+		auth.logout();
+		goto('/auth/login');
 	}
 </script>
 
@@ -95,21 +103,45 @@
 	</nav>
 
 	<!-- 底部用户信息 -->
-	<div class="p-4 border-t border-white/10">
+	<div class="p-4 border-t border-white/10 space-y-3">
 		{#if open}
-			<div class="flex items-center space-x-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-all duration-300 cursor-pointer">
-				<div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center">
+			<!-- 用户信息卡片 -->
+			<div class="flex items-center space-x-3 p-3 rounded-xl bg-white/5">
+				<div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center flex-shrink-0">
 					<User class="w-4 h-4 text-white" />
 				</div>
 				<div class="flex-1 min-w-0">
-					<p class="text-sm font-medium text-white truncate">用户名</p>
-					<p class="text-xs text-gray-400 truncate">premium@example.com</p>
+					<p class="text-sm font-medium text-white truncate">
+						{$authStore.user?.name || '用户'}
+					</p>
+					<p class="text-xs text-gray-400 truncate">
+						{$authStore.user?.email || ''}
+					</p>
 				</div>
 			</div>
-		{:else}
-			<button class="w-full flex justify-center p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-all duration-300">
-				<User class="w-5 h-5 text-gray-300" />
+			
+			<!-- 登出按钮 -->
+			<button 
+				on:click={handleLogout}
+				class="w-full flex items-center space-x-3 p-3 rounded-xl text-gray-300 hover:text-red-400 hover:bg-red-500/10 transition-all duration-300 group"
+			>
+				<LogOut class="w-5 h-5 group-hover:text-red-400" />
+				<span class="font-medium">退出登录</span>
 			</button>
+		{:else}
+			<!-- 紧凑模式的用户头像 -->
+			<div class="flex flex-col items-center space-y-2">
+				<div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center">
+					<User class="w-4 h-4 text-white" />
+				</div>
+				<button 
+					on:click={handleLogout}
+					class="p-2 rounded-lg text-gray-300 hover:text-red-400 hover:bg-red-500/10 transition-all duration-300"
+					title="退出登录"
+				>
+					<LogOut class="w-4 h-4" />
+				</button>
+			</div>
 		{/if}
 	</div>
 
